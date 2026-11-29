@@ -471,4 +471,38 @@ class PagoServiceImplTest {
 
         assertThrows(ValidacionNegocioException.class, () -> pagoService.procesarPago(request));
     }
+
+    @Test
+    @DisplayName("procesarPago en modo simulado autoriza exitosamente sin llamar a la pasarela externa")
+    void procesarPago_exitoso_modoSimulado() {
+        ReflectionTestUtils.setField(pagoService, "simularGestoPago", true);
+
+        String numCuenta = "1234567890123456";
+        Cuenta cuenta = crearCuentaValida(numCuenta, new BigDecimal("100.00"));
+        when(cuentaRepository.findByNumeroCuenta(numCuenta)).thenReturn(Optional.of(cuenta));
+
+        PagoRequest request = PagoRequest.builder()
+                .numCuenta(numCuenta)
+                .idProd(582)
+                .idSer(133)
+                .monto(new BigDecimal("10.00"))
+                .telefono("4181234567")
+                .twoFactorCode("123456")
+                .build();
+
+        PagoResponse response = pagoService.procesarPago(request);
+
+        assertNotNull(response);
+        assertEquals("01", response.getCodigoRespuesta());
+        assertEquals(new BigDecimal("90.00"), response.getNuevoSaldo());
+        assertNotNull(response.getNumAutorizacion());
+        assertNotNull(response.getIdTx());
+
+        // Asegurar que no se llamó a la pasarela externa
+        verify(gestoPagoSendTxClient, never()).sendTx(anyString(), anyString());
+        // Asegurar que sí se debitó el saldo localmente
+        verify(saldoRepository, atLeastOnce()).save(any());
+        // Asegurar que se consumió el 2FA
+        verify(twoFactorService, times(1)).consumirCodigo(numCuenta);
+    }
 }

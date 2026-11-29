@@ -18,6 +18,7 @@ public class ErrorResponse {
     private Integer codigo;
     private String mensaje;
     private List<CampoError> errores;   // solo aparece en errores de validación
+    private Object datos;               // detalle adicional (ej. ticket de rechazo en pagos)
     private LocalDateTime timestamp = LocalDateTime.now();
 
     public ErrorResponse(Integer codigo, String mensaje) {

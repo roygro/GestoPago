@@ -1,15 +1,21 @@
 package com.proyecto.servicios.service.Impl;
 
 import com.proyecto.servicios.entity.sf.Cuenta;
+import com.proyecto.servicios.entity.sf.Saldo;
 import com.proyecto.servicios.exception.cliente.CuentaNoEncontradaException;
+import com.proyecto.servicios.exception.cliente.ValidacionNegocioException;
 import com.proyecto.servicios.model.cliente.CuentaResponse;
 import com.proyecto.servicios.model.cliente.SaldoResponse;
 import com.proyecto.servicios.repositorys.sf.CuentaRepository;
+import com.proyecto.servicios.repositorys.sf.SaldoRepository;
 import com.proyecto.servicios.security.UsuarioAutenticado;
 import com.proyecto.servicios.service.CuentaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -18,6 +24,9 @@ public class CuentaServiceImpl implements CuentaService {
 
     @Autowired
     private CuentaRepository cuentaRepository;
+
+    @Autowired
+    private SaldoRepository saldoRepository;
 
     @Autowired
     private UsuarioAutenticado usuarioAutenticado;
@@ -45,6 +54,36 @@ public class CuentaServiceImpl implements CuentaService {
                 .filter(c -> "ACTIVA".equals(c.getEstatus()))
                 .map(this::toCuentaResponse)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public SaldoResponse depositarSaldo(String numeroCuenta, BigDecimal monto) {
+        if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ValidacionNegocioException("El monto a depositar debe ser mayor a cero");
+        }
+        Cuenta cuenta = buscarPropiaOFallar(numeroCuenta);
+        if (!"ACTIVA".equalsIgnoreCase(cuenta.getEstatus())) {
+            throw new ValidacionNegocioException("La cuenta " + numeroCuenta + " no se encuentra activa");
+        }
+
+        Saldo saldo = saldoRepository.findByCuenta_NumeroCuentaConBloqueo(numeroCuenta)
+                .orElseGet(() -> {
+                    Saldo nuevo = new Saldo();
+                    nuevo.setCuenta(cuenta);
+                    nuevo.setSaldoDisponible(BigDecimal.ZERO);
+                    return nuevo;
+                });
+
+        BigDecimal nuevoSaldo = saldo.getSaldoDisponible().add(monto);
+        saldo.setSaldoDisponible(nuevoSaldo);
+        saldo.setFechaActualizacion(LocalDateTime.now());
+        saldoRepository.save(saldo);
+
+        SaldoResponse dto = new SaldoResponse();
+        dto.setSaldoDisponible(saldo.getSaldoDisponible());
+        dto.setFechaActualizacion(saldo.getFechaActualizacion());
+        return dto;
     }
 
     private Cuenta buscarPropiaOFallar(String numeroCuenta) {

@@ -134,6 +134,20 @@ public class ClienteServiceImpl implements ClienteService {
         log.info("Cliente id={} dado de baja lógica", id);
     }
 
+    @Override
+    public boolean existeCorreo(String correo) {
+        if (correo == null || correo.isBlank()) {
+            return false;
+        }
+        return clienteRepository.existsByCorreoElectronicoIgnoreCase(correo.trim());
+    }
+
+    @Override
+    public ClienteResponse obtenerMiPerfil() {
+        Long clienteId = usuarioAutenticado.obtenerClienteId();
+        return toClienteResponse(buscarClienteOFallar(clienteId));
+    }
+
     // ---------- privados ----------
 
     private Cliente buscarClienteOFallar(Long id) {
@@ -143,10 +157,10 @@ public class ClienteServiceImpl implements ClienteService {
 
     private void copiarDatosBasicos(Cliente cliente, String nombre, String segundoNombre,
                                     String apellidoPaterno, String apellidoMaterno) {
-        cliente.setNombre(nombre);
-        cliente.setSegundoNombre(segundoNombre);
-        cliente.setApellidoPaterno(apellidoPaterno);
-        cliente.setApellidoMaterno(apellidoMaterno);
+        cliente.setNombre(nombre != null ? nombre.trim() : null);
+        cliente.setSegundoNombre(segundoNombre != null && !segundoNombre.isBlank() ? segundoNombre.trim() : null);
+        cliente.setApellidoPaterno(apellidoPaterno != null ? apellidoPaterno.trim() : null);
+        cliente.setApellidoMaterno(apellidoMaterno != null ? apellidoMaterno.trim() : null);
     }
 
     private Domicilio mapearDomicilio(Domicilio domicilio, DomicilioDTO dto) {

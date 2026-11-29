@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/clientes")
@@ -23,6 +24,20 @@ public class ClienteController {
 
     @Autowired
     private ClienteService clienteService;
+
+    @GetMapping(value = "/mi-perfil", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<RespuestaApi<ClienteResponse>> obtenerMiPerfil() {
+        ClienteResponse perfil = clienteService.obtenerMiPerfil();
+        return ResponseEntity.ok(RespuestaApi.de(HttpStatus.OK, "Perfil consultado correctamente", perfil));
+    }
+
+    @GetMapping(value = "/existe-correo", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<RespuestaApi<Map<String, Boolean>>> verificarCorreo(@RequestParam("correo") String correo) {
+        boolean existe = clienteService.existeCorreo(correo);
+        return ResponseEntity.ok(RespuestaApi.de(HttpStatus.OK,
+                existe ? "El correo electrónico ya está registrado" : "Correo electrónico disponible",
+                Map.of("existe", existe)));
+    }
 
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Created"),

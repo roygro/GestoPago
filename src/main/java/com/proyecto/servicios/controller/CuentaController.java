@@ -4,6 +4,7 @@ import com.proyecto.servicios.exception.ErrorResponse;
 import com.proyecto.servicios.model.RespuestaApi;
 import com.proyecto.servicios.model.cliente.CuentaConsultaRequest;
 import com.proyecto.servicios.model.cliente.CuentaResponse;
+import com.proyecto.servicios.model.cliente.DepositoRequest;
 import com.proyecto.servicios.model.cliente.SaldoResponse;
 import com.proyecto.servicios.service.CuentaService;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -57,5 +58,11 @@ public class CuentaController {
     public ResponseEntity<RespuestaApi<List<CuentaResponse>>> consultarActivas() {
         List<CuentaResponse> cuentas = cuentaService.consultarActivas();
         return ResponseEntity.ok(RespuestaApi.de(HttpStatus.OK, "Cuentas activas consultadas correctamente", cuentas));
+    }
+
+    @PostMapping(value = "/depositar", produces = MediaType.APPLICATION_JSON_VALUE, consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<RespuestaApi<SaldoResponse>> depositar(@Valid @RequestBody DepositoRequest request) {
+        SaldoResponse saldo = cuentaService.depositarSaldo(request.getNumeroCuenta(), request.getMonto());
+        return ResponseEntity.ok(RespuestaApi.de(HttpStatus.OK, "Depósito realizado correctamente", saldo));
     }
 }

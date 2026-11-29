@@ -29,8 +29,11 @@ public final class RutasPublicas {
     }
 
     public static boolean esPublica(String metodo, String ruta) {
-        // El registro de un cliente nuevo es público: todavía no tiene sesión.
+        // El registro de un cliente nuevo y la verificación de correo son públicos: todavía no tiene sesión.
         if ("POST".equalsIgnoreCase(metodo) && "/clientes".equals(ruta)) {
+            return true;
+        }
+        if ("GET".equalsIgnoreCase(metodo) && "/clientes/existe-correo".equals(ruta)) {
             return true;
         }
         // Los catálogos (solo lectura) son públicos: el formulario de registro los necesita antes de tener sesión.

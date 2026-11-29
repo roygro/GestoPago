@@ -6,6 +6,7 @@ import com.proyecto.servicios.exception.cliente.CuentaNoEncontradaException;
 import com.proyecto.servicios.exception.cliente.ValidacionNegocioException;
 import com.proyecto.servicios.model.pago.Solicitud2faResponse;
 import com.proyecto.servicios.repositorys.sf.CuentaRepository;
+import com.proyecto.servicios.service.EmailService;
 import com.proyecto.servicios.service.TwoFactorService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +28,12 @@ public class TwoFactorServiceImpl implements TwoFactorService {
 
     private final CuentaRepository cuentaRepository;
     private final JavaMailSender mailSender;
+
+    @Autowired(required = false)
+    private EmailService emailService;
+
+    @Autowired(required = false)
+    private TotpService totpService;
 
     @Value("${spring.mail.username:}")
     private String mailFrom;
@@ -111,6 +118,18 @@ public class TwoFactorServiceImpl implements TwoFactorService {
             return;
         }
 
+        // Validación con Google Authenticator (TOTP) si el cliente lo tiene habilitado
+        if (totpService != null) {
+            Cuenta cuenta = cuentaRepository.findByNumeroCuenta(numeroCuenta).orElse(null);
+            if (cuenta != null && cuenta.getCliente() != null
+                    && Boolean.TRUE.equals(cuenta.getCliente().getTotpHabilitado())) {
+                if (totpService.verificarCodigo(cuenta.getCliente().getTotpSecret(), limpio)) {
+                    log.info("2FA validado exitosamente con Google Authenticator (TOTP) para cuenta {}", numeroCuenta);
+                    return;
+                }
+            }
+        }
+
         OtpRecord record = codigosActivos.get(numeroCuenta);
         if (record == null) {
             throw new ValidacionNegocioException("No se ha solicitado un código 2FA para la cuenta "
@@ -141,6 +160,27 @@ public class TwoFactorServiceImpl implements TwoFactorService {
     }
 
     private void enviarCorreoSeguro(String nombreCliente, String correoDestino, String codigo) {
+        String subject = "Tu código de seguridad 2FA - Autorización de Pago";
+        String texto = "Hola " + nombreCliente + ",\n\n"
+                + "Tu código de seguridad para autorizar tu pago es:\n\n"
+                + "    " + codigo + "\n\n"
+                + "Este código es válido por " + vigenciaMinutos + " minutos y es de un solo uso.\n"
+                + "Si tú no realizaste esta solicitud, por favor haz caso omiso a este mensaje.";
+
+        if (emailService != null) {
+            String html = "<div style=\"font-family:Arial,sans-serif;padding:20px;\">"
+                    + "<h2 style=\"color:#2563eb;\">Código de Seguridad 2FA</h2>"
+                    + "<p>Hola <strong>" + nombreCliente + "</strong>,</p>"
+                    + "<p>Tu código de seguridad para autorizar tu pago es:</p>"
+                    + "<div style=\"font-size:28px;font-weight:bold;letter-spacing:6px;color:#0f172a;background:#f1f5f9;padding:14px 20px;border-radius:8px;display:inline-block;\">"
+                    + codigo + "</div>"
+                    + "<p style=\"color:#64748b;font-size:12px;margin-top:16px;\">Válido por " + vigenciaMinutos + " minutos. De un solo uso.</p>"
+                    + "</div>";
+            if (emailService.enviarCorreo(correoDestino, subject, html, texto)) {
+                return;
+            }
+        }
+
         if (mailSender == null || mailFrom == null || mailFrom.isBlank()) {
             log.warn("Servicio SMTP no configurado (spring.mail.username vacío). El código solo se muestra en la consola de Spring Boot.");
             return;
@@ -150,12 +190,8 @@ public class TwoFactorServiceImpl implements TwoFactorService {
             SimpleMailMessage mensaje = new SimpleMailMessage();
             mensaje.setFrom(mailFrom);
             mensaje.setTo(correoDestino);
-            mensaje.setSubject("Tu código de seguridad 2FA - Autorización de Pago");
-            mensaje.setText("Hola " + nombreCliente + ",\n\n"
-                    + "Tu código de seguridad para autorizar tu pago es:\n\n"
-                    + "    " + codigo + "\n\n"
-                    + "Este código es válido por " + vigenciaMinutos + " minutos y es de un solo uso.\n"
-                    + "Si tú no realizaste esta solicitud, por favor haz caso omiso a este mensaje.");
+            mensaje.setSubject(subject);
+            mensaje.setText(texto);
 
             mailSender.send(mensaje);
             log.info("Correo 2FA enviado exitosamente a {}", correoDestino);
