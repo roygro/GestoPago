@@ -17,4 +17,8 @@ public interface ClienteService {
     ClienteResponse actualizarCliente(ClienteActualizaRequest request);
 
     void darDeBajaLogica(Long id);
+
+    boolean existeCorreo(String correo);
+
+    ClienteResponse obtenerMiPerfil();
 }

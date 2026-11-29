@@ -44,4 +44,16 @@ public class PagoResponse {
 
     @Schema(description = "Identificador único de pago enviado (UPC)", example = "UPC_Test_XX")
     private String upc;
+
+    @Schema(description = "Nombre o descripción del producto/servicio pagado", example = "Recarga Telcel 10")
+    private String nombreProducto;
+
+    @Schema(description = "Teléfono o referencia asociada al pago", example = "4181234567")
+    private String referencia;
+
+    @Schema(description = "Leyenda oficial de reclamaciones y aclaraciones")
+    private String leyendaReclamacion;
+
+    @Schema(description = "Correo al que fue enviado el comprobante digital", example = "usuario@correo.com")
+    private String correoComprobante;
 }

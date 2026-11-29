@@ -90,4 +90,24 @@ class CatalogoServiceImplTest {
 
         assertTrue(service.consultarNacionalidades().isEmpty());
     }
+
+    @Test
+    void consultarCodigoPostal_valido_devuelveDatos() {
+        var cp = service.consultarCodigoPostal("37800");
+        assertEquals("37800", cp.getCodigoPostal());
+        assertEquals("Guanajuato", cp.getEstado());
+        assertTrue(cp.getColonias().size() > 0);
+    }
+
+    @Test
+    void consultarProfesiones_devuelveCatalogo() {
+        var profesiones = service.consultarProfesiones();
+        assertTrue(profesiones.size() >= 5);
+    }
+
+    @Test
+    void consultarRangosSalario_devuelveTabulador() {
+        var rangos = service.consultarRangosSalario();
+        assertTrue(rangos.size() >= 3);
+    }
 }

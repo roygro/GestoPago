@@ -130,7 +130,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(PagoFallidoException.class)
     public ResponseEntity<ErrorResponse> manejaPagoFallido(PagoFallidoException ex) {
         log.warn("Fallo en la transacción de pago: {}", ex.getMessage());
-        return build(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(HttpStatus.UNPROCESSABLE_ENTITY.value(), ex.getMessage());
+        body.setDatos(ex.getDatos());
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(body);
     }
 
     @ExceptionHandler(ProductoIntegrationException.class)
